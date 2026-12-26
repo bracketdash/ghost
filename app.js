@@ -16,6 +16,7 @@ const clearEl = $("clear");
 
 G.shortest = Playset.store.read(STORAGE_KEY + "-shortest") === 3 ? 3 : 4;
 
+let tools = null;    // the buttons beside the board
 let scores = null; // every letter with its score, best first, for the round shown
 let refused = "";  // the letter just tried that no word goes on with
 let onward = 0;    // the timer that starts the next round when MinnieMax plays both sides
@@ -53,6 +54,9 @@ function build() {
   lettersEl.lastElementChild.appendChild(back);
 }
 
+/** Is the round over, so there's nothing to edit until the next one? */
+const roundOver = (minnie) => !minnie.editing && G.isRoundOver(minnie.getState().state);
+
 function render(minnie) {
   const { state, player } = shown(minnie);
   const editing = !!minnie.editing, over = !editing && G.isRoundOver(state), champion = G.champion(state);
@@ -86,13 +90,7 @@ function render(minnie) {
   lettersEl.hidden = over;
   $("after").hidden = !over || !!champion;
 
-  undoEl.disabled = !minnie.canUndo();
-  turnEl.textContent = `${name(G.other(player))}'s turn instead`;
-  turnEl.disabled = aiTurn || over;
-  editEl.textContent = editing ? "Done" : "Edit letters";
-  editEl.disabled = aiTurn || over;
-  editEl.classList.toggle("ps-btn--primary", editing);
-  clearEl.hidden = !editing;
+  tools?.show();
   $("three").checked = G.shortest === 3;
 }
 
@@ -115,24 +113,19 @@ function hintText(minnie, state, player, { editing, over, champion, aiTurn, help
 
 /* ---------- showing a letter arrive ---------- */
 
-/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
-const rate = () => window.AnimationSpeed?.rate() ?? 1;
-let seen = null; // the last step drawn, so only a new letter is animated
 
 /** The new letter drops in; a finished word gives a little shiver. Only for a new move, not for Undo, editing or a reload. */
-function animate(minnie) {
-  const { history } = minnie;
-  const now = history[history.length - 1], before = history[history.length - 2];
-  minnie.minMoveTime = 900 / rate(); // time to see each letter
-  if (now === seen) return; // only a setting changed
-  const isNew = !!before && before === seen && now.state.s.length === before.state.s.length + 1;
-  seen = now;
-  if (!isNew || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+function animate(minnie, { stepped, before }) {
+  minnie.minMoveTime = 900 / Playset.speed.rate(); // time to see each letter
+  if (!stepped) return; // only a setting changed
+  if (!before || Playset.calm()) return;
+  const now = minnie.getState();
+  if (!(now.state.s.length === before.state.s.length + 1)) return;
   const tiles = [...boardEl.children], last = tiles[now.state.s.length - 1];
-  last.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none" }], { duration: 220, easing: "ease-out", fill: "backwards" }).playbackRate = rate();
+  last.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none" }], { duration: 220, easing: "ease-out", fill: "backwards" }).playbackRate = Playset.speed.rate();
   if (now.state.w) {
     tiles.forEach((el, i) => {
-      el.animate([{ transform: "none" }, { transform: "translateY(-5px)" }, { transform: "translateY(3px)" }, { transform: "none" }], { delay: 260 + i * 45, duration: 380, easing: "ease-in-out" }).playbackRate = rate();
+      el.animate([{ transform: "none" }, { transform: "translateY(-5px)" }, { transform: "translateY(3px)" }, { transform: "none" }], { delay: 260 + i * 45, duration: 380, easing: "ease-in-out" }).playbackRate = Playset.speed.rate();
     });
   }
 }
@@ -140,17 +133,14 @@ function animate(minnie) {
 /* ---------- playing ---------- */
 
 function think(minnie) {
-  scores = null;
   refused = "";
   clearTimeout(onward);
-  render(minnie);
   const { state } = minnie.getState();
   // With MinnieMax on both sides, one round follows another.
   if (state.w && !minnie.editing && !G.champion(state) && minnie.p1 !== "manual" && minnie.p2 !== "manual") {
-    onward = setTimeout(() => nextRound(minnie), 2600 / rate());
+    onward = setTimeout(() => nextRound(minnie), 2600 / Playset.speed.rate());
   }
-  minnie.getSuggestions().then((moves) => {
-    if (!moves) return; // nothing to show, or the letters have changed since
+  minnie.suggest((moves) => { // at once with none, then again with some to show
     scores = moves;
     render(minnie);
   });
@@ -211,12 +201,11 @@ new MinnieMax({
   isGameOver: ({ state }) => G.isRoundOver(state),
   getStateKey: ({ state, player }) => state.s + player,
   isValidState: ({ state }) => G.isValid(state),
-  onChange: ({ minnie }) => {
+  onChange: ({ minnie, ...change }) => {
     think(minnie);
-    animate(minnie);
+    animate(minnie, change);
   },
   onReady: ({ minnie }) => {
-    seen = minnie.getState();
     lettersEl.addEventListener("click", (e) => {
       const b = e.target.closest(".ps-key");
       if (!b) return;
@@ -228,14 +217,18 @@ new MinnieMax({
       else if (e.key === "Backspace") backspace(minnie);
     });
     $("next").addEventListener("click", () => nextRound(minnie));
-    undoEl.addEventListener("click", () => minnie.undo());
-    turnEl.addEventListener("click", () => minnie.switchTurn());
-    editEl.addEventListener("click", () => (minnie.editing ? minnie.stopEditing({ ...minnie.editing.state }) : minnie.startEditing()));
-    clearEl.addEventListener("click", () => {
-      if (!minnie.editing) return;
-      minnie.editing.state.s = "";
-      refused = "";
-      render(minnie);
+    tools = MinnieMax.bindTools(minnie, {
+      undo: undoEl, turn: turnEl, edit: editEl, clear: clearEl,
+      turnText: (player) => `${name(player)}'s turn instead`,
+      editText: "Edit letters",
+      canTurn: () => !roundOver(minnie),
+      canEdit: () => !roundOver(minnie),
+      onDone: ({ state }) => minnie.stopEditing({ ...state }),
+      onClear() {
+        minnie.editing.state.s = "";
+        refused = "";
+      },
+      onDraft: () => render(minnie),
     });
     $("three").addEventListener("change", (e) => {
       G.shortest = e.target.checked ? 3 : 4;

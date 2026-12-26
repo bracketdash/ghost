@@ -6,9 +6,9 @@
     <title>Ghost</title>
     <meta name="description" content="Play Ghost, the word game where you never want to finish a word, against MinnieMax or a friend, with or without the best letter showing." />
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.6/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=7b16d295" />
+    <link rel="stylesheet" href="styles.css?v=d715603d" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -43,14 +43,15 @@
               <li>A rare letter can turn a losing round around, as long as you know a word for it.</li>
             </ul>
           </ps-help>
+          <ps-speed-toggle></ps-speed-toggle>
           <ps-theme-toggle></ps-theme-toggle>
         </div>
       </header>
       <div class="ps-container ps-panes">
         <div class="ps-pane">
-          <div class="turn-line">
+          <div class="ps-turn-line">
             <p class="ps-turn" id="status" aria-live="polite"></p>
-            <button type="button" class="ps-btn--icon" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+            <button type="button" class="ps-btn--icon ps-narrow-only" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
           </div>
           <div class="ghosts" id="ghosts"></div>
           <div class="board" id="board" role="img"></div>
@@ -94,15 +95,14 @@
         </footer>
       </div>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/plugins/utils/playset-utils.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.2/minnie-max.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.2/minnie-max-controls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.6/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.6/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.3/minnie-max.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.3/minnie-max-controls.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/anna-gram@1/anna-gram.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/anna-gram@1/lists/enable.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/anna-gram@1/lists/common.js"></script>
     <script src="ghost.js?v=75dd566a"></script>
-    <script src="https://bracketdash.github.io/hatchlings/speed.js"></script>
-    <script src="app.js?v=d6f61ace"></script>
+    <script src="app.js?v=edb6168b"></script>
   </body>
 </html>
