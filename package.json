@@ -1,0 +1,14 @@
+{
+  "name": "ghost",
+  "private": true,
+  "description": "Play Ghost, the word game where you never want to finish a word, against MinnieMax or a friend, with or without the best letter showing.",
+  "scripts": {
+    "test": "node --test",
+    "stamp": "node tools/stamp.js"
+  },
+  "devDependencies": {
+    "anna-gram": "^1.2.0",
+    "minnie-max": "^7.2.0",
+    "playset": "^1.1.2"
+  }
+}
